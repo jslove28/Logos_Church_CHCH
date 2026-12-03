@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>성경 타자 통독 - 로고스교회</title>
+  <meta name="description" content="로고스교회 성경 타자 통독. 말씀을 한 절씩 따라 치며 읽어 보세요." />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+  <link rel="icon" href="../assets/Logos/logos-church.png" />
+  <link rel="stylesheet" href="typing.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-in">
+      <a class="back" href="../index.html">← 로고스교회</a>
+      <h1>성경 타자 통독</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="notice" class="notice" hidden></div>
+
+    <section class="card" aria-label="본문 선택">
+      <div class="grid">
+        <label>번역본
+          <select id="sel-trans"></select>
+        </label>
+        <label>책
+          <select id="sel-book"></select>
+        </label>
+        <label>장
+          <select id="sel-chap" disabled></select>
+        </label>
+        <label>이름 <span class="opt">(필수 · 기록이 이름별로 저장돼요)</span>
+          <input id="inp-name" type="text" maxlength="30" autocomplete="off" placeholder="예: 홍길동" />
+        </label>
+      </div>
+      <div class="row">
+        <button id="btn-start" class="btn gold" type="button" disabled>시작하기</button>
+        <span id="load-msg" class="hint"></span>
+      </div>
+    </section>
+
+    <section id="stage" class="card stage" hidden aria-label="타자 연습">
+      <div class="stage-top">
+        <div id="ref" class="ref"></div>
+        <div id="vcount" class="hint"></div>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+
+      <div id="verse" class="verse" aria-label="따라 칠 본문"></div>
+
+      <label class="sr" for="typed">여기에 위 본문을 따라 입력하세요</label>
+      <textarea id="typed" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
+                placeholder="여기에 입력하세요. 한 절을 정확히 마치면 다음 절로 넘어갑니다."></textarea>
+      <div id="typed-hint" class="hint"></div>
+
+      <div class="stats">
+        <div><b id="st-wpm">0</b><span>WPM</span></div>
+        <div><b id="st-acc">100</b><span>정확도 %</span></div>
+        <div><b id="st-err">0</b><span>오타</span></div>
+      </div>
+    </section>
+
+    <section id="summary" class="card summary" hidden aria-label="장 완료">
+      <h2>🎉 <span id="sum-title"></span> 완료</h2>
+      <p id="sum-body"></p>
+      <div class="row">
+        <button id="btn-next-chap" class="btn gold" type="button">다음 장</button>
+        <button id="btn-again" class="btn" type="button">다시 하기</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="내 기록">
+      <h2><span id="hist-title">내 기록</span> <span class="opt">(이 기기의 브라우저에 저장됩니다)</span></h2>
+      <p id="hist-total" class="hint"></p>
+      <ul id="hist-list" class="hist"></ul>
+    </section>
+
+    <footer class="foot">
+      <div id="credit"></div>
+      <div><a href="data/web/license/engwebp_about.htm">WEB 라이선스 안내</a></div>
+    </footer>
+  </main>
+
+  <script src="engine.js"></script>
+  <script src="storage.js"></script>
+  <script src="registry.js"></script>
+  <script src="data/books.js"></script>
+  <script src="data/web/translation.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
