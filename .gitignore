@@ -1,0 +1,6 @@
+# 성경 본문 변환 원본(15MB+). 사이트에는 bible-typing/data/web/*.js 만 필요하다. 다시 변환: bible-typing/tools/build_web_data.py
+bible-typing/engwebp_vpl/
+bible-typing/engwebp_vpl.zip
+
+# 작업 전 전체 백업 (용량이 큼, 로컬 보관용)
+Backup/*_before-bible-typing/
