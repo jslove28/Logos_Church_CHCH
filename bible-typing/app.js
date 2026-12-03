@@ -14,6 +14,66 @@
     P = name ? (DB.profiles[BT.storage.keyOf(name)] || { name: name, position: null, records: [] }) : null;
     if (P) DB.last = P.name;
   }
+
+  // ---------- 클라우드 동기화 (apiUrl이 비어 있으면 통째로 꺼져 있음) ----------
+  var cloudOn = BT.cloud.enabled(), syncTimer = null, syncing = false, needPos = false;
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function setStatus(t) { var e = $("sync-status"); if (e) e.textContent = t || ""; }
+  function ensureIds(p) { p.records.forEach(function (r) { if (!r.id) r.id = newId(); }); }
+  function mergeRecords(p, remote) {
+    var have = {}; p.records.forEach(function (r) { have[r.id] = 1; });
+    (remote || []).forEach(function (r) { if (!have[r.id]) { r.name = p.name; r.s = 1; p.records.push(r); } });
+    p.records.sort(function (a, b) { return a.at - b.at; });
+  }
+  function errText(r) {
+    var m = { bad_login: "이름 또는 비밀번호가 맞지 않아요. 처음이면 '처음이에요'를 체크해 주세요.", name_taken: "이미 쓰는 이름이에요. 본인이면 체크를 풀고 비밀번호로 들어가세요.",
+      bad_pin: "비밀번호는 숫자 4~8자리로 해 주세요.", bad_name: "이름에 쓸 수 없는 문자가 있어요 (맨 앞에 = + - @ 불가).",
+      locked: "비밀번호를 여러 번 틀려서 잠겼어요. " + (r.minutes || 10) + "분 뒤에 다시 시도해 주세요." };
+    return m[r.error] || "서버 오류가 났어요. 잠시 뒤 다시 시도해 주세요.";
+  }
+  function login(nm, pin, isNew) {          // 성공하면 true
+    setStatus("서버에 연결하는 중…");
+    return BT.cloud.call({ action: isNew ? "register" : "login", name: nm, pin: pin }).then(function (r) {
+      if (!r.ok) { setStatus(""); $("load-msg").textContent = errText(r); return false; }
+      selectProfile(r.name);
+      ensureIds(P); mergeRecords(P, r.records);
+      P.token = r.token;
+      if (!P.position && r.position && r.position.tid) P.position = { tid: r.position.tid, bookId: r.position.bookId, chapter: r.position.chapter, verseNum: r.position.verseNum };
+      persist(); $("inp-name").value = P.name; $("inp-pin").value = ""; $("chk-new").checked = false;
+      fillBooks(); fillChapters(); renderHistory(); setStatus("서버와 연결됨");
+      queueSync(0, false);                   // 로그인 전에 쌓인 로컬 기록도 올린다
+      return true;
+    }).catch(function () { setStatus(""); $("load-msg").textContent = "서버에 연결하지 못했어요. 인터넷을 확인해 주세요."; return false; });
+  }
+  function queueSync(delay, withPos) {
+    if (!cloudOn || !P || !P.token) return;
+    if (withPos) needPos = true;
+    clearTimeout(syncTimer); syncTimer = setTimeout(doSync, delay);
+  }
+  function doSync() {
+    if (!cloudOn || !P || !P.token || syncing) return;
+    var prof = P, pend = prof.records.filter(function (r) { return !r.s; }), pos = prof.position, sendPos = needPos;
+    ensureIds(prof);
+    var body = { action: "sync", name: prof.name, token: prof.token, records: pend.map(function (r) {
+      return { id: r.id, at: r.at, tid: r.tid, bookId: r.bookId, bookKo: r.bookKo || (bookInfo(r.bookId) || {}).ko, chapter: r.chapter, verses: r.verses, chars: r.chars, ms: r.ms, wpm: r.wpm, acc: r.acc }; }) };
+    if (sendPos && pos) { var b = bookInfo(pos.bookId); body.position = { tid: pos.tid, bookId: pos.bookId, bookKo: b && b.ko, chapter: pos.chapter, verseNum: pos.verseNum }; }
+    else if (sendPos && !pos) body.clearPosition = true;
+    if (!pend.length && !sendPos) return;
+    syncing = true; needPos = false;
+    BT.cloud.call(body).then(function (r) {
+      syncing = false;
+      if (!r.ok) {
+        if (r.error === "auth") { prof.token = ""; persist(); setStatus(""); showNotice("로그인이 만료됐어요. 이름과 비밀번호를 다시 입력해 주세요."); $("pin-wrap").hidden = false; }
+        else { needPos = needPos || sendPos; setStatus("동기화 실패 — 나중에 다시 시도해요"); }
+        return;
+      }
+      pend.forEach(function (x) { x.s = 1; });
+      mergeRecords(prof, r.records); persist();
+      if (prof === P) renderHistory();
+      setStatus("서버에 저장됨 " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }));
+    }).catch(function () { syncing = false; needPos = needPos || sendPos; setStatus("오프라인 — 기록은 이 기기에 안전하게 있고, 연결되면 올라가요"); });
+  }
+  window.addEventListener("online", function () { queueSync(500, true); });
   function persist() {
     if (P) DB.profiles[BT.storage.keyOf(P.name)] = P;
     if (!BT.storage.save(DB) && !saveWarned) {
@@ -70,6 +130,12 @@
   function start() {
     var nm = cleanName($("inp-name").value);
     if (!nm) { $("load-msg").textContent = "먼저 이름을 입력해 주세요. 이름별로 기록이 따로 저장됩니다."; $("inp-name").focus(); return; }
+    if (cloudOn && !(P && P.token && BT.storage.keyOf(P.name) === BT.storage.keyOf(nm))) {
+      var pin = $("inp-pin").value.trim();
+      if (!pin) { $("pin-wrap").hidden = false; $("new-wrap").hidden = false; $("load-msg").textContent = "비밀번호(숫자 4~8자리)를 입력해 주세요."; $("inp-pin").focus(); return; }
+      login(nm, pin, $("chk-new").checked).then(function (ok) { if (ok) start(); });
+      return;
+    }
     if (!P || BT.storage.keyOf(P.name) !== BT.storage.keyOf(nm)) { selectProfile(nm); renderHistory(); }
     $("inp-name").value = P.name;
     $("load-msg").textContent = "";
@@ -136,7 +202,7 @@
     if (run.idx + 1 < run.verses.length) {
       run.idx++;
       P.position = { tid: run.tid, bookId: run.bookId, chapter: run.chap, verseNum: run.verses[run.idx].n };
-      persist();
+      persist(); queueSync(8000, true);
       var box = $("verse"); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
       renderVerse();
     } else {
@@ -147,9 +213,9 @@
   function chapterDone() {
     var w = E.wpm(run.correct, run.activeMs), a = E.accuracy(run.keys, run.errors), b = bookInfo(run.bookId);
     var typedVerses = run.verses.length - run.startIdx;   // 이어하기로 시작했다면 이번에 실제로 친 절 수
-    P.records.push({ at: Date.now(), name: P.name, tid: run.tid, bookId: run.bookId, chapter: run.chap,
+    P.records.push({ id: newId(), bookKo: b.ko, at: Date.now(), name: P.name, tid: run.tid, bookId: run.bookId, chapter: run.chap,
                      verses: typedVerses, chars: run.correct, ms: Math.round(run.activeMs), wpm: w, acc: a });
-    P.position = null; persist();
+    P.position = null; persist(); queueSync(0, true);
     $("bar").style.width = "100%";
     $("sum-title").textContent = b.ko + " " + run.chap + "장";
     $("sum-body").textContent = typedVerses + "절 · " + w + " WPM · 정확도 " + a + "% · 오타 " + run.errors + "개";
@@ -205,10 +271,12 @@
   });
 
   // ---------- 시작 ----------
+  if (cloudOn) { $("pin-wrap").hidden = false; $("new-wrap").hidden = false; }
   fillTranslations();
   selectProfile(DB.last);
   $("inp-name").value = P ? P.name : "";
   if (P && P.position && BT.translations[P.position.tid]) $("sel-trans").value = P.position.tid;
   fillBooks(); fillChapters();
   renderHistory();
+  if (P) { ensureIds(P); persist(); queueSync(1500, true); }
 })();

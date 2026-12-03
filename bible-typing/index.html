@@ -34,10 +34,17 @@
         <label>이름 <span class="opt">(필수 · 기록이 이름별로 저장돼요)</span>
           <input id="inp-name" type="text" maxlength="30" autocomplete="off" placeholder="예: 홍길동" />
         </label>
+        <label id="pin-wrap" hidden>비밀번호 <span class="opt">(숫자 4~8자리)</span>
+          <input id="inp-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="숫자 4~8자리" />
+        </label>
+      </div>
+      <div class="row" id="new-wrap" hidden>
+        <label class="opt"><input id="chk-new" type="checkbox" /> 처음이에요 (이 이름으로 새로 만들기)</label>
       </div>
       <div class="row">
         <button id="btn-start" class="btn gold" type="button" disabled>시작하기</button>
         <span id="load-msg" class="hint"></span>
+        <span id="sync-status" class="hint"></span>
       </div>
     </section>
 
@@ -84,7 +91,9 @@
   </main>
 
   <script src="engine.js"></script>
+  <script src="config.js"></script>
   <script src="storage.js"></script>
+  <script src="cloud.js"></script>
   <script src="registry.js"></script>
   <script src="data/books.js"></script>
   <script src="data/web/translation.js"></script>
