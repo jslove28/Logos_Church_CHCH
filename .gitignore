@@ -4,3 +4,6 @@ bible-typing/engwebp_vpl.zip
 
 # 작업 전 전체 백업 (용량이 큼, 로컬 보관용)
 Backup/*_before-bible-typing/
+
+# 개역한글 원본 수집 데이터 (data/krv 생성용, 용량 큼)
+bible-typing/krv_src/
