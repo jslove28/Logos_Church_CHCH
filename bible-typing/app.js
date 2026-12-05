@@ -92,7 +92,6 @@
     Object.keys(BT.translations).forEach(function (id) {
       var o = document.createElement("option"); o.value = id; o.textContent = BT.translations[id].name + " (" + BT.translations[id].short + ")"; sel.appendChild(o);
     });
-    var k = document.createElement("option"); k.value = ""; k.disabled = true; k.textContent = "개역한글 (준비 중)"; sel.appendChild(k);
   }
 
   function fillBooks() {
@@ -108,6 +107,7 @@
     var first = BT.BOOKS.filter(function (b) { return t.available.indexOf(b.id) >= 0; })[0];
     sel.value = want && t.available.indexOf(want) >= 0 ? want : (first ? first.id : "");
     $("credit").textContent = t.credit || "";
+    var lic = $("lic"); if (lic) { lic.hidden = !t.licenseUrl; if (t.licenseUrl) { lic.href = t.licenseUrl; lic.textContent = t.licenseLabel || "라이선스 안내"; } }
     showNotice(t.sample ? "테스트 버전: 지금은 샘플 몇 구절만 연결되어 있습니다. 전체 본문은 준비 중이에요." : "");
   }
 
@@ -162,8 +162,8 @@
     updateStats(0);
   }
 
-  function paint(typed) {
-    var v = run.verses[run.idx], r = E.compare(v.text, typed), box = $("verse"), chars = Array.from(v.text);
+  function paint(typed, comp) {
+    var v = run.verses[run.idx], r = E.compare(v.text, typed, comp), box = $("verse"), chars = Array.from(v.text);
     box.innerHTML = "";
     var curSet = false;
     chars.forEach(function (c, i) {
@@ -173,17 +173,22 @@
     });
     var hint = "";
     if (r.extra > 0) hint = "글자가 너무 많아요. 지워서 맞춰 주세요.";
+    else if (r.awaitingCommit) hint = "마지막 글자는 스페이스바를 눌러 확정해 주세요.";
     else if (!r.complete && Array.from(typed).length === chars.length) hint = "틀린 글자가 있어요. 빨간 글자를 고쳐 주세요.";
     $("typed-hint").textContent = hint;
     return r;
   }
 
-  function handleValue() {
-    var v = run.verses[run.idx], val = $("typed").value;
+  // comp=true: 한글 등 조합 입력 중. 마지막 글자는 아직 확정 전이라 키 수/오타 계산과 맞고 틀림 판단에서 뺀다.
+  function handleValue(comp) {
+    var v = run.verses[run.idx], box = $("typed"), val = box.value;
+    if (/^\s+$/.test(val) && !/^\s/.test(v.text)) { box.value = ""; run.prevVal = ""; paint("", false); return; }   // 확정용 스페이스가 다음 절에 남은 경우
+    if (!comp && val.length > 1 && val.slice(-1) === " " && !/\s$/.test(v.text) && E.compare(v.text, val.slice(0, -1)).complete) val = val.slice(0, -1);   // 마지막 글자 확정용 스페이스
     if (!run.verseStart && val.length) run.verseStart = performance.now();
-    var d = E.keystrokeDelta(v.text, run.prevVal, val);
-    run.keys += d.total; run.errors += d.errors; run.prevVal = val;
-    var r = paint(val);
+    var committed = comp ? Array.from(val).slice(0, -1).join("") : val;
+    var d = E.keystrokeDelta(v.text, run.prevVal, committed);
+    run.keys += d.total; run.errors += d.errors; run.prevVal = committed;
+    var r = paint(val, comp);
     updateStats(r.states.filter(function (s) { return s === "ok"; }).length);
     if (r.complete) verseDone(Array.from(v.text).length);
   }
@@ -262,9 +267,9 @@
   });
 
   var typed = $("typed");
-  typed.addEventListener("input", function () { if (!composing && run) handleValue(); });
+  typed.addEventListener("input", function (e) { if (run) handleValue(composing || !!e.isComposing); });
   typed.addEventListener("compositionstart", function () { composing = true; });
-  typed.addEventListener("compositionend", function () { composing = false; if (run) handleValue(); });
+  typed.addEventListener("compositionend", function () { composing = false; if (run) handleValue(false); });
   typed.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
   ["paste", "drop"].forEach(function (ev) {
     typed.addEventListener(ev, function (e) { e.preventDefault(); $("typed-hint").textContent = "붙여넣기는 막혀 있어요. 직접 쳐 보세요."; });
