@@ -20,6 +20,33 @@
   <main class="wrap">
     <div id="notice" class="notice" hidden></div>
 
+    <section id="login-card" class="card" aria-label="로그인">
+      <h2 id="login-title">로그인</h2>
+      <div class="grid2">
+        <label>이름 <span class="opt">(필수 · 기록이 이름별로 저장돼요)</span>
+          <input id="inp-name" type="text" maxlength="30" autocomplete="off" placeholder="예: 홍길동" />
+        </label>
+        <label id="pin-wrap" hidden>비밀번호 <span class="opt">(숫자 4~8자리)</span>
+          <input id="inp-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="숫자 4~8자리" />
+        </label>
+      </div>
+      <div class="row" id="new-wrap" hidden>
+        <label class="opt"><input id="chk-new" type="checkbox" /> 처음이에요 (이 이름으로 새로 만들기)</label>
+      </div>
+      <div class="row">
+        <button id="btn-login" class="btn gold" type="button" hidden>로그인</button>
+        <span id="login-msg" class="hint"></span>
+      </div>
+    </section>
+
+    <section id="welcome" class="card welcome" hidden aria-label="로그인 정보">
+      <div class="wel-text">
+        <div id="wel-msg" class="wel-msg"></div>
+        <div id="wel-sub" class="hint"></div>
+      </div>
+      <button id="btn-logout" class="btn small" type="button">로그아웃</button>
+    </section>
+
     <section class="card" aria-label="본문 선택">
       <div class="grid">
         <label>번역본
@@ -31,15 +58,9 @@
         <label>장
           <select id="sel-chap" disabled></select>
         </label>
-        <label>이름 <span class="opt">(필수 · 기록이 이름별로 저장돼요)</span>
-          <input id="inp-name" type="text" maxlength="30" autocomplete="off" placeholder="예: 홍길동" />
+        <label>시작할 절
+          <select id="sel-verse" disabled></select>
         </label>
-        <label id="pin-wrap" hidden>비밀번호 <span class="opt">(숫자 4~8자리)</span>
-          <input id="inp-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="숫자 4~8자리" />
-        </label>
-      </div>
-      <div class="row" id="new-wrap" hidden>
-        <label class="opt"><input id="chk-new" type="checkbox" /> 처음이에요 (이 이름으로 새로 만들기)</label>
       </div>
       <div class="row">
         <button id="btn-start" class="btn gold" type="button" disabled>시작하기</button>
@@ -55,17 +76,25 @@
       </div>
       <div class="progress" aria-hidden="true"><div id="bar"></div></div>
 
-      <div id="verse" class="verse" aria-label="따라 칠 본문"></div>
+      <div class="stage-body">
+        <div class="stage-main">
+          <div id="verse" class="verse" aria-label="따라 칠 본문"></div>
 
-      <label class="sr" for="typed">여기에 위 본문을 따라 입력하세요</label>
-      <textarea id="typed" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
-                placeholder="여기에 입력하세요. 한 절을 정확히 마치면 다음 절로 넘어갑니다."></textarea>
-      <div id="typed-hint" class="hint"></div>
+          <label class="sr" for="typed">여기에 위 본문을 따라 입력하세요</label>
+          <textarea id="typed" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
+                    placeholder="여기에 입력하세요. 한 절을 정확히 마치면 다음 절로 넘어갑니다."></textarea>
+          <div id="typed-hint" class="hint"></div>
 
-      <div class="stats">
-        <div><b id="st-wpm">0</b><span>WPM</span></div>
-        <div><b id="st-acc">100</b><span>정확도 %</span></div>
-        <div><b id="st-err">0</b><span>오타</span></div>
+          <div class="stats">
+            <div><b id="st-wpm">0</b><span>WPM</span></div>
+            <div><b id="st-acc">100</b><span>정확도 %</span></div>
+            <div><b id="st-err">0</b><span>오타</span></div>
+          </div>
+        </div>
+        <aside class="vpanel" aria-label="절별 진행">
+          <div id="vpanel-title" class="vpanel-title">절 진행</div>
+          <ul id="vlist" class="vlist"></ul>
+        </aside>
       </div>
     </section>
 
@@ -79,9 +108,10 @@
     </section>
 
     <section class="card" aria-label="내 기록">
-      <h2><span id="hist-title">내 기록</span> <span class="opt">(이 기기의 브라우저에 저장됩니다)</span></h2>
+      <h2><span id="hist-title">내 기록</span> <span class="opt">(장을 누르면 절별 진행이 보여요)</span></h2>
       <p id="hist-total" class="hint"></p>
       <ul id="hist-list" class="hist"></ul>
+      <div class="row"><button id="btn-hist-more" class="btn small" type="button" hidden>더 보기</button></div>
     </section>
 
     <footer class="foot">

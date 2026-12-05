@@ -60,6 +60,25 @@ ok(r.ok && r.records.length === 0 && r.position === null, "다른 사람 기록�
 ok(post({ action: "sync", name: "이영희", token: tok2, records: [] }).error === "auth", "남의 토큰으로 접근 불가");
 r = post({ action: "sync", name: "홍 길동", token: tok2, clearPosition: true });
 ok(r.ok && r.position === null, "clearPosition");
+// ---- 절별 진행 ----
+const pg = (tid, bid, ch, v, all) => ({ tid, bookId: bid, bookKo: "창세기", chapter: ch, v, all });
+r = post({ action: "sync", name: "홍 길동", token: tok2, progress: [pg("KRV", "GEN", 1, "1~3", "1~31"), pg("WEB", "GEN", 1, "1", "1~31")] });
+ok(r.ok && Array.isArray(r.progress) && r.progress.length === 2, "절진행 저장(번역본별로 따로)");
+ok(r.progress.find((x) => x.tid === "KRV").v === "1~3" && r.progress.find((x) => x.tid === "KRV").all === "1~31", "읽은 절/전체 절 왕복");
+r = post({ action: "sync", name: "홍 길동", token: tok2, progress: [pg("KRV", "GEN", 1, "3~5,9", "1~31")] });
+ok(r.progress.find((x) => x.tid === "KRV").v === "1~5,9", "절은 합쳐지고(합집합) 줄어들지 않음");
+r = post({ action: "sync", name: "홍 길동", token: tok2, progress: [pg("KRV", "GEN", 1, "2", "")] });
+ok(r.progress.find((x) => x.tid === "KRV").v === "1~5,9", "이미 읽은 절을 다시 올려도 그대로");
+ok(tabs["절진행"].rows.length === 3 && tabs["절진행"].rows[1][0] === "홍 길동".toLowerCase().replace(/\s+/g, " ") + "|KRV|GEN|1", "절진행 탭: 한 장당 한 줄");
+ok(String(tabs["절진행"].rows[1][7]).startsWith("v") && tabs["절진행"].rows[1][8] === 6 && tabs["절진행"].rows[1][9] === 31, "시트에는 v접두 글자 + 개수 저장");
+r = post({ action: "sync", name: "홍 길동", token: tok2, progress: [pg("KRV", "GEN", 0, "1", "1"), pg("", "GEN", 1, "1", "1"), pg("KRV", "GEN", 1, "abc", ""), pg("KRV", "GEN", 999, "1", "1")] });
+ok(r.ok && r.progress.length === 2 && tabs["절진행"].rows.length === 3, "잘못된 진행 항목 무시");
+r = post({ action: "sync", name: "홍 길동", token: tok2, records: [] });
+ok(r.ok && r.progress.length === 2, "progress 없이 sync(예전 클라이언트)해도 정상");
+r = post({ action: "login", name: "이영희", pin: "5555" });
+ok(r.ok && r.progress.length === 0, "다른 사람 절진행은 안 섞임");
+r = post({ action: "login", name: "홍 길동", pin: "1234" });
+ok(r.ok && r.progress.length === 2, "로그인 응답에 절진행 포함");
 ok(JSON.parse(ctx.doGet().getContent()).ok, "doGet 상태 확인");
 ok(post({ action: "zzz" }).error === "bad_action", "알 수 없는 action");
 console.log(fail ? fail + " 실패" : "전부 통과"); process.exit(fail ? 1 : 0);

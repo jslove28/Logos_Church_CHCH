@@ -3,7 +3,7 @@
 (function (root) {
   var BT = root.BT;
   BT.registerTranslation({
-    id: "WEB", dir: "web", lang: "en", name: "World English Bible", short: "WEB",
+    id: "WEB", dir: "web", lang: "en", name: "World English Bible", short: "WEB", label: "영문 · WEB",
     sample: false,
     available: BT.BOOKS.map(function (b) { return b.id; }),
     credit: "World English Bible (WEB) — Public Domain. 출처: eBible.org"
