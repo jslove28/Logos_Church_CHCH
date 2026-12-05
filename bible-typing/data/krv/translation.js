@@ -3,7 +3,7 @@
 (function (root) {
   var BT = root.BT;
   BT.registerTranslation({
-    id: "KRV", dir: "krv", lang: "ko", name: "개역한글", short: "KRV",
+    id: "KRV", dir: "krv", lang: "ko", name: "개역한글", short: "KRV", label: "한글 · 개역한글",
     sample: false,
     available: BT.BOOKS.map(function (b) { return b.id; }),
     credit: "성경전서 개역한글판 (대한성서공회, 1961) — 저작재산권 보호기간 만료.",
